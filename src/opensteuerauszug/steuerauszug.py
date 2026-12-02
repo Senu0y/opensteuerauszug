@@ -68,6 +68,7 @@ class ImporterType(str, Enum):
     IBKR = "ibkr"
     FIDELITY = "fidelity"
     DEGIRO = "degiro"
+    SWISSQUOTE = "swissquote"
     MSSB = "mssb"
     NONE = "none"
 
@@ -204,6 +205,16 @@ def process(
         "--payment-reconciliation/--no-payment-reconciliation",
         help="Run optional payment reconciliation between Kursliste and broker evidence.",
     ),
+    swissquote_confirmation: Optional[List[Path]] = typer.Option(
+        None,
+        "--swissquote-confirmation",
+        help="Optional German Swissquote dividend confirmation PDF with Swiss withholding (repeatable).",
+    ),
+    swissquote_from_inception: bool = typer.Option(
+        False,
+        "--swissquote-from-inception",
+        help="Swissquote CSV covers all activity from an empty account through the end of the period.",
+    ),
     corrections_flex: Optional[List[Path]] = typer.Option(
         None,
         "--corrections-flex",
@@ -330,6 +341,7 @@ def process(
             ImporterType.SCHWAB,
             ImporterType.IBKR,
             ImporterType.DEGIRO,
+            ImporterType.SWISSQUOTE,
             ImporterType.NONE,
         ]:
             raise typer.BadParameter(
@@ -633,6 +645,19 @@ def process(
                 )
                 print("IBKR import complete.")
 
+            elif importer_type == ImporterType.SWISSQUOTE:
+                from .importers.swissquote.swissquote_importer import import_transactions
+
+                if not parsed_period_from or not parsed_period_to:
+                    raise typer.BadParameter("Swissquote requires --tax-year or both period dates.")
+                statement = import_transactions(
+                    input_file,
+                    parsed_period_from,
+                    parsed_period_to,
+                    from_inception=swissquote_from_inception,
+                    confirmation_paths=tuple(swissquote_confirmation or []),
+                    draft=run_phases == [Phase.IMPORT],
+                )
             elif importer_type == ImporterType.DEGIRO:
                 if not parsed_period_from or not parsed_period_to:
                     raise typer.BadParameter(
