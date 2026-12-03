@@ -13,6 +13,10 @@ This goal is to eliminate tedious and error prone manual typing into the tax sof
 
 For more information on required due diligence see the the user guide.
 
+## Run Swissquote locally
+
+To create a Swissquote eTax prefill, check out the `swissquote-importer` branch of this fork. The walkthrough lists the Swissquote exports to download, the personal settings to supply, and the commands to generate the barcode PDF. If you already have a reconciled XML file, you can go straight from that file to the PDF. [Swissquote local setup and eTax walkthrough](docs/importer_swissquote.md)
+
 ## Usage
 
 ### Main usage case: Generating Steuerauszug from Broker Data
