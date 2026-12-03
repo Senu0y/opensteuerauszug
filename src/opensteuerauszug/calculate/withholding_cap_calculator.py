@@ -75,6 +75,8 @@ class WithholdingCapCalculator:
 
         # Aggregate broker withholding by payment date.
         broker_wht_by_date: Dict[date, _BrokerWhtAgg] = defaultdict(_BrokerWhtAgg)
+        # A deduction with unknown tax treatment leaves the day's effective WHT unknown.
+        unresolved_dates = {p.paymentDate for p in broker_payments if p.undefined}
         for p in broker_payments:
             agg = broker_wht_by_date[p.paymentDate]
             self._accumulate_broker_wht(agg, p)
@@ -88,7 +90,7 @@ class WithholdingCapCalculator:
         for kl_payment in wht_payments:
             d = kl_payment.paymentDate
             broker_agg = broker_wht_by_date.get(d)
-            if broker_agg is None:
+            if broker_agg is None or d in unresolved_dates:
                 continue
 
             # When broker has payments on this date but no WHT entries

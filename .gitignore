@@ -9,6 +9,14 @@
 # Real tax data for integration testing
 /private
 
+# Swissquote local inputs and drafts accidentally placed at the repository root
+/Swissquote-????-local-inputs.zip
+/Swissquote-????/
+/transactions-from-*.csv
+/transactions.csv
+/prefill.xml
+/draft.xml
+
 # User-specific configuration file (copy config.template.toml to config.toml)
 /config.toml
 

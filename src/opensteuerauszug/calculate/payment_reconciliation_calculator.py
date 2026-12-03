@@ -30,6 +30,7 @@ class _BrokerAgg:
     withholding_currency: Optional[str] = None
     withholding_entry_text: Optional[str] = None
     allows_broker_above_kursliste: bool = False
+    has_unclassified_payment: bool = False
 
 
 @dataclass
@@ -200,7 +201,9 @@ class PaymentReconciliationCalculator:
             note = None
 
             # Detect capped payments (WithholdingCapCalculator already ran).
-            if has_kurs and kurs.has_capped_payment:
+            if broker.has_unclassified_payment:
+                note = "Broker payment or deduction needs classification."
+            elif has_kurs and kurs.has_capped_payment:
                 status = "capped"
                 matched = True
                 note = (
@@ -330,6 +333,9 @@ class PaymentReconciliationCalculator:
         return delta.quantize(mismatch_precision)
 
     def _accumulate_broker(self, agg: _BrokerAgg, payment: SecurityPayment) -> None:
+        if payment.undefined:
+            agg.has_unclassified_payment = True
+            return
         if self._is_broker_above_kursliste_allowlisted(payment):
             agg.allows_broker_above_kursliste = True
 

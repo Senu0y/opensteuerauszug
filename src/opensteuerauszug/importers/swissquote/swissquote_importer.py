@@ -143,8 +143,6 @@ def _security_event(
     if kind != "Dividende":
         payment.undefined = True
         return True
-    if not costs:
-        return False
 
     # Kosten can include fees. Claim tax only when the PDF itemizes the deduction.
     swiss_tax = confirmation is not None
@@ -153,6 +151,8 @@ def _security_event(
             raise ValueError("confirmation withholding differs from CSV costs")
         payment.quantity = confirmation.shares
         payment.amountPerUnit = confirmation.rate
+    if not costs:
+        return False
     deduction = build_security_payment(
         payment_date=day,
         description="Verrechnungssteuer" if swiss_tax else "Kosten",

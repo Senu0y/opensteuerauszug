@@ -7,6 +7,10 @@ from decimal import Decimal
 import pytest
 from typer.testing import CliRunner
 
+from opensteuerauszug.calculate.payment_reconciliation_calculator import (
+    PaymentReconciliationCalculator,
+)
+from opensteuerauszug.calculate.withholding_cap_calculator import WithholdingCapCalculator
 from opensteuerauszug.importers.swissquote.swissquote_importer import import_transactions
 from opensteuerauszug.model.ech0196 import TaxStatement
 from opensteuerauszug.steuerauszug import app
@@ -180,3 +184,26 @@ def test_only_a_unique_reconciled_notice_supplies_shares_and_tax(tmp_path):
     path = write_csv(tmp_path, row("Dividende", "15", "15", price="20", cost="5"))
     with pytest.raises(ValueError, match="did not match"):
         import_transactions(path, *YEAR, confirmation_paths=(pdf,))
+
+
+def test_unclassified_charge_cannot_reverse_official_withholding(tmp_path):
+    path = write_csv(tmp_path, row("Dividende", "18", "18", price="20", cost="2"))
+    statement = import_transactions(path, *YEAR)
+    security = statement.listOfSecurities.depot[0].security[0]
+    security.broker_payments = security.payment.copy()
+    official = security.payment[0].model_copy(
+        update={
+            "kursliste": True,
+            "grossRevenueA": Decimal("20"),
+            "withHoldingTaxClaim": Decimal("7"),
+            "exchangeRate": Decimal("1"),
+        }
+    )
+    security.payment = [official]
+    WithholdingCapCalculator().calculate(statement)
+    assert official.withHoldingTaxClaim == 7 and official.grossRevenueA == 20
+    PaymentReconciliationCalculator().calculate(statement)
+    report = statement.payment_reconciliation_report
+    assert report.mismatch_count == 1
+    assert report.rows[0].broker_dividend_amount == 20
+    assert report.rows[0].broker_withholding_amount is None
